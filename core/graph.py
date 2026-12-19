@@ -283,7 +283,7 @@ Return JSON: {"relevance": 0-1, "completeness": 0-1, "reason": "one sentence", "
         reason, missing, llm_score = "", [], None
         try:
             ev = _evidence_block(state, limit=5000)
-            out = llm.json(GRADER_SYSTEM, f"Question: {state['user_query']}\n\nEvidence:\n{ev}")
+            out = llm.json(GRADER_SYSTEM, f"Question: {_question(state)}\n\nEvidence:\n{ev}")
             llm_score = (float(out.get("relevance", 0)) + float(out.get("completeness", 0))) / 2
             reason, missing = str(out.get("reason", "")), list(out.get("missing", []))[:5]
         except (LLMUnavailable, ValueError, TypeError) as exc:
@@ -375,7 +375,9 @@ Treat web snippets as indicative, not proof. Use short paragraphs or bullets. En
         evidence = _evidence_block(state)
         notes = state.get("llm_notes", [])
         try:
-            user = (f"Question: {state['user_query']}\nClaim ID: {state.get('claim_id') or 'none'}\n"
+            user = (f"Question: {_question(state)}\n"
+                    + (f"(Original user request: {state['user_query']})\n" if _question(state) != state["user_query"] else "")
+                    + f"Claim ID: {state.get('claim_id') or 'none'}\n"
                     f"Evidence grade: {state.get('evidence_score', 0):.2f} "
                     f"({'INSUFFICIENT - say so' if insufficient else 'sufficient'})\n\nEvidence:\n{evidence}")
             if state.get("critique") and state.get("final_answer"):
@@ -414,7 +416,7 @@ Return JSON: {"grounded": true/false, "unsupported_claims": ["..."], "conflicts"
         has_review = "human review" in answer.lower()
         llm_check = None
         try:
-            out = llm.json(CHECK_SYSTEM, f"Question: {state['user_query']}\n\nEvidence:\n"
+            out = llm.json(CHECK_SYSTEM, f"Question: {_question(state)}\n\nEvidence:\n"
                            f"{_evidence_block(state)}\n\nDraft answer:\n{answer}")
             llm_check = {k: out.get(k) for k in ("grounded", "unsupported_claims", "conflicts",
                                                   "citation_coverage", "confidence", "note")}
@@ -529,6 +531,15 @@ def _valid_cites(state: ClaimState) -> set[str]:
     if state.get("claim_record"):
         cites.add("C1")
     return {c for c in cites if c}
+
+
+def _question(state: "ClaimState") -> str:
+    """The question the evidence should now be judged against: the rewritten query once an adaptive retry has
+    happened (so a meta request like 'retrieved clause is irrelevant, try again' is graded as the real question),
+    otherwise the literal user text."""
+    if state.get("retry_count", 0) > 0 and state.get("active_query"):
+        return state["active_query"]
+    return state["user_query"]
 
 
 def _evidence_block(state: ClaimState, limit: int = 6000) -> str:
