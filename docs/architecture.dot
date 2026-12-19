@@ -1,0 +1,41 @@
+digraph G {
+  rankdir=TB; newrank=true; fontname="Helvetica"; nodesep=0.35; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#EEF3FF", color="#2B59C3"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  ui [label="Streamlit query\nquestion + optional claim ID / PDF", fillcolor="#FFFFFF"];
+  rq [label="receive_query\nvalidate input, init state,\nload claim record (SQLite)"];
+  rt [label="classify_and_route\nLLM router (rules fallback)", shape=diamond, style="filled", fillcolor="#FFF4D6", color="#C79100"];
+  dr [label="document_retriever\nFAISS over policy PDFs\n(+ uploaded claim PDF)"];
+  sq [label="nl_to_sql\nschema-aware SQL → validator\n→ read-only SQLite"];
+  ws [label="web_search\nSerpAPI tool\n(title, URL, snippet, date)"];
+  hy [label="hybrid_retriever\nRAG + SQL + web"];
+  eg [label="evidence_grader\nrelevance · completeness\n· confidence", shape=diamond, style="filled", fillcolor="#FFF4D6", color="#C79100"];
+  ar [label="adaptive_retry\nrewrite query · change route\n· MMR k=5 · retry_count+1", fillcolor="#FFE9E3", color="#C0392B"];
+  ag [label="answer_generator\ncited answer from evidence only"];
+  sr [label="self_rag_checker\ngrounding · citations · safety", shape=diamond, style="filled", fillcolor="#FFF4D6", color="#C79100"];
+  fl [label="finalize_and_log\nanswer + route trace + evidence\n→ investigation_logs", fillcolor="#E5F6EC", color="#1E8449"];
+  out [label="Final answer + route trace + cited evidence + SQL result\n(human review required)", fillcolor="#FFFFFF"];
+  subgraph cluster_data { label="Data sources"; style=dashed; color="#999999"; fontsize=10;
+    pdf [label="Policy / procedure PDFs (4)", shape=cylinder, fillcolor="#F5F5F5", color="#777777"];
+    db  [label="SQLite: customers, policies,\nclaims, payments, logs", shape=cylinder, fillcolor="#F5F5F5", color="#777777"];
+    web [label="Public web (SerpAPI)", shape=cylinder, fillcolor="#F5F5F5", color="#777777"]; }
+  { rank=same; hy; dr; sq; ws; }
+  { rank=same; pdf; db; web; }
+  { rank=same; ag; ar; }
+  { rank=same; fl; }
+
+  ui -> rq -> rt;
+  rt -> dr [label="document_rag"]; rt -> sq [label="sql"]; rt -> ws [label="web_search"]; rt -> hy [label="hybrid"];
+  dr -> pdf [style=dotted, arrowhead=none, dir=back]; sq -> db [style=dotted, arrowhead=none]; ws -> web [style=dotted, arrowhead=none];
+  dr -> eg; sq -> eg; ws -> eg; hy -> eg;
+  eg -> ag [label="pass (score ≥ 0.55)"];
+  eg -> ar [label="weak & retries < 2", color="#C0392B", fontcolor="#C0392B"];
+  eg -> ag [label="retries exhausted →\ninsufficient-evidence answer", style=dashed];
+  ar -> dr [style=dashed, color="#C0392B"]; ar -> sq [style=dashed, color="#C0392B"];
+  ar -> ws [style=dashed, color="#C0392B"]; ar -> hy [style=dashed, color="#C0392B"];
+  ag -> sr;
+  sr -> fl [label="grounded & safe"];
+  sr -> ar [label="not grounded & retries left", color="#C0392B", fontcolor="#C0392B"];
+  sr -> fl [label="retries exhausted →\nsafe failure", style=dashed];
+  fl -> out;
+}

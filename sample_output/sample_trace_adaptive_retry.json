@@ -1,0 +1,179 @@
+{
+  "mode": "offline (deterministic fallback)",
+  "user_query": "Retrieved clause is irrelevant; try again.",
+  "claim_id": null,
+  "previous_query": "What does policy POL-201 cover for accidental water damage?",
+  "claim_record": null,
+  "active_query": "What does policy POL-201 cover for accidental water damage?",
+  "retry_count": 1,
+  "route_history": [
+    "document_rag",
+    "document_rag"
+  ],
+  "rewrites": [
+    "What does policy POL-201 cover for accidental water damage?"
+  ],
+  "excluded_chunks": [
+    13,
+    0,
+    2
+  ],
+  "strategy": "mmr",
+  "top_k": 5,
+  "retrieved_docs": [
+    {
+      "chunk_id": 3,
+      "source": "home_shield_property_policy.pdf",
+      "page": 1,
+      "text": "Home Shield Property Insurance - Policy Wording\n (v3.2)\nApplies to property policies POL-201, POL-203, POL-205 and POL-207. Fictional insurer: Suraksha\nGeneral.\nSection 1 - Definitions\n1.1 'Accidental water damage' means sudden and unforeseen escape of water from a fixed water\ntank, apparatus or pipe, including a burst pipe, overflowing tank or a broken rainwater down-pipe, that\ncauses physical damage to the insured building or contents. 1.2 'Gradual seepage' means water that\npenetrates walls, floors or ceilings slowly over a period of weeks or months, including damp caused\nby poor maintenance. 1.3 'Flood' means inundation of the premises by ",
+      "score": 0.235,
+      "cite": "D1"
+    },
+    {
+      "chunk_id": 4,
+      "source": "home_shield_property_policy.pdf",
+      "page": 1,
+      "text": "a period of weeks or months, including damp caused\nby poor maintenance. 1.3 'Flood' means inundation of the premises by surface water, overflowing\nrivers, drains or storm water from outside the building.\nSection 2 - What is covered\n2.1 Accidental water damage: The insurer will pay for repair or replacement of the building and\ncontents damaged by accidental water damage, up to the coverage limit shown in the schedule, less\nthe deductible. 2.2 Cost of tracing the leak and making good the damage caused by the search is\ncovered up to INR 25,000 per claim. 2.3 Fire, lightning and short-circuit damage to the building and\ncontents is covered. 2.4 Th",
+      "score": 0.168,
+      "cite": "D2"
+    },
+    {
+      "chunk_id": 9,
+      "source": "motor_comprehensive_policy.pdf",
+      "page": 1,
+      "text": "Motor Comprehensive Insurance - Policy Wording\n (v2.0)\nApplies to motor policies POL-202, POL-204, POL-206 and POL-208. Fictional insurer: Suraksha General.\nSection 1 - Own damage cover\n1.1 The insurer will pay for loss of or damage to the insured vehicle caused by accidental collision,\nfire, explosion, theft, riot, flood, storm, cyclone or landslide. 1.2 Theft is covered only when an FIR is\nlodged promptly and all original keys are surrendered to the insurer. 1.3 Flood damage to the vehicle\nbody and interior is covered under own damage.\nSection 2 - Engine protection\n2.1 Consequential damage to the engine caused by water ingression (hydrostat",
+      "score": 0.161,
+      "cite": "D3"
+    },
+    {
+      "chunk_id": 6,
+      "source": "home_shield_property_policy.pdf",
+      "page": 2,
+      "text": "Section 3 - Exclusions\n3.1 Gradual seepage, damp, rot or mould is not covered, even if later discovered after an accidental\nwater damage event. Only the sudden portion of the loss is payable. 3.2 Flood damage is excluded\nunless the Natural Catastrophe and Flood Endorsement is attached to the policy. 3.3 Losses arising\nfrom commercial or business activity at a residential premises are excluded. 3.4 Any loss occurring\nbefore the policy start date or after the policy end date is not covered. 3.5 Wear and tear and the cost\nof repairing the faulty pipe or appliance itself are excluded.\nSection 4 - Claims conditions\n4.1 The insured must notify the ",
+      "score": 0.126,
+      "cite": "D4"
+    },
+    {
+      "chunk_id": 7,
+      "source": "home_shield_property_policy.pdf",
+      "page": 2,
+      "text": "pairing the faulty pipe or appliance itself are excluded.\nSection 4 - Claims conditions\n4.1 The insured must notify the insurer within 7 days of discovering the damage. 4.2 The insured\nmust provide photographs, repair invoices and, for water damage, evidence of the source of the\nwater such as a plumber's report or photographs of the burst pipe or down-pipe. 4.3 Where both\nsudden water damage and gradual seepage are present, the surveyor must apportion the loss\nbetween the covered and excluded causes. 4.4 A deductible of the amount shown in the schedule\napplies to every claim.",
+      "score": 0.09,
+      "cite": "D5"
+    }
+  ],
+  "sql_query": "",
+  "sql_result": {},
+  "web_results": [],
+  "web_error": "",
+  "web_attempted": false,
+  "llm_notes": [
+    "No LLM API key configured"
+  ],
+  "trace": [
+    {
+      "node": "receive_query",
+      "status": "completed",
+      "detail": "Input validated; retry request refers to the previous question",
+      "route": "",
+      "retry_count": 0
+    },
+    {
+      "node": "classify_and_route",
+      "status": "completed",
+      "detail": "Route = document_rag via rule (explicit retry request): User flagged the previous retrieval as irrelevant, so policy retrieval is redone.",
+      "route": "document_rag",
+      "retry_count": 0
+    },
+    {
+      "node": "document_retriever",
+      "status": "completed",
+      "detail": "3 policy chunks (strategy=similarity, best relevance=0.15)",
+      "route": "document_rag",
+      "retry_count": 0,
+      "tool": "FAISS policy retriever",
+      "query": "Retrieved clause is irrelevant; try again."
+    },
+    {
+      "node": "evidence_grader",
+      "status": "retry",
+      "detail": "score 0.50 (threshold 0.55); Evidence is weak: best clause relevance 0.15 < 0.18",
+      "route": "document_rag",
+      "retry_count": 0
+    },
+    {
+      "node": "adaptive_retry",
+      "status": "completed",
+      "detail": "Retry 1/2: rewrote query to 'What does policy POL-201 cover for accidental water damage?'; strategy -> MMR, k=5",
+      "route": "document_rag",
+      "retry_count": 1,
+      "why_first_failed": "Evidence is weak: best clause relevance 0.15 < 0.18"
+    },
+    {
+      "node": "document_retriever",
+      "status": "completed",
+      "detail": "5 policy chunks (strategy=mmr, best relevance=0.23)",
+      "route": "document_rag",
+      "retry_count": 1,
+      "tool": "FAISS policy retriever",
+      "query": "What does policy POL-201 cover for accidental water damage?"
+    },
+    {
+      "node": "evidence_grader",
+      "status": "passed",
+      "detail": "score 0.78 (threshold 0.55); Evidence is relevant and sufficient.",
+      "route": "document_rag",
+      "retry_count": 1
+    },
+    {
+      "node": "answer_generator",
+      "status": "completed",
+      "detail": "Answer drafted (offline template)",
+      "route": "document_rag",
+      "retry_count": 1
+    },
+    {
+      "node": "self_rag_checker",
+      "status": "passed",
+      "detail": "Grounded=True, citation coverage 100%, safety=ok",
+      "route": "document_rag",
+      "retry_count": 1
+    },
+    {
+      "node": "finalize_and_log",
+      "status": "completed",
+      "detail": "Answer ready; confidence 0.81 (High); logged to SQLite",
+      "route": "document_rag",
+      "retry_count": 1
+    }
+  ],
+  "route": "document_rag",
+  "route_reason": "User flagged the previous retrieval as irrelevant, so policy retrieval is redone.",
+  "evidence_score": 0.783,
+  "grade": {
+    "score": 0.783,
+    "deterministic": 0.783,
+    "llm": null,
+    "passed": true,
+    "reason": "Evidence is relevant and sufficient.",
+    "missing": [],
+    "threshold": 0.55
+  },
+  "final_answer": "Relevant wording from home_shield_property_policy.pdf p.1: \"Home Shield Property Insurance - Policy Wording (v3.2) Applies to property policies POL-201, POL-203, POL-205 and POL-207. Fictional insurer: Suraksha General. Section 1 - Definitions 1.1 'Accidental water damage' means sudden and unforeseen escape of water from a fixed water tank, apparatus or pipe, including a burst pipe, over...\" [D1]\n\nRelevant wording from home_shield_property_policy.pdf p.1: \"a period of weeks or months, including damp caused by poor maintenance. 1.3 'Flood' means inundation of the premises by surface water, overflowing rivers, drains or storm water from outside the building. Section 2 - What is covered 2.1 Accidental water damage: The insurer will pay for repair or replacement of the building and co...\" [D2]\n\nRelevant wording from motor_comprehensive_policy.pdf p.1: \"Motor Comprehensive Insurance - Policy Wording (v2.0) Applies to motor policies POL-202, POL-204, POL-206 and POL-208. Fictional insurer: Suraksha General. Section 1 - Own damage cover 1.1 The insurer will pay for loss of or damage to the insured vehicle caused by accidental collision, fire, explosion, theft, riot, flood, storm,...\" [D3]\n\nHuman review: this is decision support only. A senior claims handler must confirm coverage, check any exclusions and missing evidence, and make the final decision.",
+  "insufficient": false,
+  "self_check": {
+    "passed": true,
+    "grounded": true,
+    "safe": true,
+    "citation_coverage": 1.0,
+    "invalid_citations": [],
+    "decision_language": false,
+    "has_human_review": true,
+    "llm": null,
+    "score": 0.85
+  },
+  "confidence": 0.81,
+  "confidence_label": "High",
+  "human_review": true,
+  "log_id": 8
+}

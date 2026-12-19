@@ -1,0 +1,14 @@
+streamlit>=1.50
+langgraph>=0.2
+langchain-core>=0.3
+langchain-community>=0.3
+langchain-openai>=0.2
+langchain-text-splitters>=0.3
+faiss-cpu>=1.8
+pypdf>=4.0
+scikit-learn>=1.4
+numpy>=1.26
+pandas>=2.0
+requests>=2.31
+reportlab>=4.0   # only for scripts/generate_policy_pdfs.py (PDFs are already committed)
+pytest>=8.0      # only for running tests

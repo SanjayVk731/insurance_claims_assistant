@@ -1,0 +1,62 @@
+{
+  "mode": "offline (deterministic fallback)",
+  "results": [
+    {
+      "test": "Document RAG",
+      "question": "What does policy POL-201 cover for accidental water damage?",
+      "route_path": [
+        "document_rag"
+      ],
+      "retries": 0,
+      "evidence_score": 0.783,
+      "self_rag_passed": true,
+      "confidence": 0.81
+    },
+    {
+      "test": "NL-to-SQL",
+      "question": "Total approved motor-claim amount by city?",
+      "route_path": [
+        "sql"
+      ],
+      "retries": 0,
+      "evidence_score": 1.0,
+      "self_rag_passed": true,
+      "confidence": 0.94
+    },
+    {
+      "test": "Web Search",
+      "question": "Find public reports of severe weather near the incident.",
+      "route_path": [
+        "web_search",
+        "hybrid"
+      ],
+      "retries": 1,
+      "evidence_score": 0.578,
+      "self_rag_passed": true,
+      "confidence": 0.65
+    },
+    {
+      "test": "Hybrid",
+      "question": "Is CLM-1042 covered, and does external evidence support the event?",
+      "route_path": [
+        "hybrid"
+      ],
+      "retries": 0,
+      "evidence_score": 0.752,
+      "self_rag_passed": true,
+      "confidence": 0.76
+    },
+    {
+      "test": "Adaptive Retry",
+      "question": "Retrieved clause is irrelevant; try again.",
+      "route_path": [
+        "document_rag",
+        "document_rag"
+      ],
+      "retries": 1,
+      "evidence_score": 0.783,
+      "self_rag_passed": true,
+      "confidence": 0.81
+    }
+  ]
+}

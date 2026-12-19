@@ -1,0 +1,188 @@
+{
+  "mode": "offline (deterministic fallback)",
+  "user_query": "Is CLM-1042 covered, and does external evidence support the event?",
+  "claim_id": "CLM-1042",
+  "previous_query": "",
+  "claim_record": {
+    "claim_id": "CLM-1042",
+    "policy_id": "POL-201",
+    "incident_date": "2026-09-18",
+    "incident_type": "water_damage",
+    "location": "Kolkata",
+    "claimed_amount": 145000.0,
+    "approved_amount": 0.0,
+    "status": "under_review",
+    "description": "Water entered the ground floor after intense overnight rain; customer reports a burst rainwater down-pipe. Surveyor notes signs of older seepage on one wall. Plumber invoice submitted; photos of the down-pipe not yet received.",
+    "policy_type": "property",
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31",
+    "coverage_limit": 2500000.0,
+    "deductible": 10000.0,
+    "policy_status": "active",
+    "customer_name": "Ananya Rao",
+    "customer_city": "Kolkata"
+  },
+  "active_query": "Is CLM-1042 covered, and does external evidence support the event?",
+  "retry_count": 0,
+  "route_history": [
+    "hybrid"
+  ],
+  "rewrites": [],
+  "excluded_chunks": [],
+  "strategy": "similarity",
+  "top_k": 3,
+  "retrieved_docs": [
+    {
+      "chunk_id": 0,
+      "source": "claims_investigation_procedure.pdf",
+      "page": 1,
+      "text": "Claims Investigation Standard Operating Procedure\n (SOP-CI-04)\nInternal guidance for claim analysts. Fictional insurer: Suraksha General.\nStep 1 - Coverage check\nConfirm the policy was active on the incident date, the peril is covered by the wording or an\nendorsement, and no exclusion applies. Record the exact clause relied on.\nStep 2 - Evidence checklist\nWater damage: photographs of the source, plumber report, repair invoice. Flood: photographs,\nsurveyor report, and public weather or rainfall evidence for the date and location. Theft: FIR and, for\nvehicles, all original keys. Fire: fire brigade report. Missing evidence must be listed and req",
+      "score": 0.257,
+      "cite": "D1"
+    },
+    {
+      "chunk_id": 7,
+      "source": "home_shield_property_policy.pdf",
+      "page": 2,
+      "text": "pairing the faulty pipe or appliance itself are excluded.\nSection 4 - Claims conditions\n4.1 The insured must notify the insurer within 7 days of discovering the damage. 4.2 The insured\nmust provide photographs, repair invoices and, for water damage, evidence of the source of the\nwater such as a plumber's report or photographs of the burst pipe or down-pipe. 4.3 Where both\nsudden water damage and gradual seepage are present, the surveyor must apportion the loss\nbetween the covered and excluded causes. 4.4 A deductible of the amount shown in the schedule\napplies to every claim.",
+      "score": 0.125,
+      "cite": "D2"
+    },
+    {
+      "chunk_id": 6,
+      "source": "home_shield_property_policy.pdf",
+      "page": 2,
+      "text": "Section 3 - Exclusions\n3.1 Gradual seepage, damp, rot or mould is not covered, even if later discovered after an accidental\nwater damage event. Only the sudden portion of the loss is payable. 3.2 Flood damage is excluded\nunless the Natural Catastrophe and Flood Endorsement is attached to the policy. 3.3 Losses arising\nfrom commercial or business activity at a residential premises are excluded. 3.4 Any loss occurring\nbefore the policy start date or after the policy end date is not covered. 3.5 Wear and tear and the cost\nof repairing the faulty pipe or appliance itself are excluded.\nSection 4 - Claims conditions\n4.1 The insured must notify the ",
+      "score": 0.07,
+      "cite": "D3"
+    }
+  ],
+  "sql_query": "SELECT c.claim_id, c.policy_id, p.policy_type, p.status AS policy_status, p.start_date, p.end_date, c.incident_date, c.incident_type, c.location, c.claimed_amount, c.approved_amount, c.status FROM claims c JOIN policies p ON p.policy_id = c.policy_id WHERE c.claim_id = 'CLM-1042' LIMIT 50",
+  "sql_result": {
+    "sql": "SELECT c.claim_id, c.policy_id, p.policy_type, p.status AS policy_status, p.start_date, p.end_date, c.incident_date, c.incident_type, c.location, c.claimed_amount, c.approved_amount, c.status FROM claims c JOIN policies p ON p.policy_id = c.policy_id WHERE c.claim_id = 'CLM-1042' LIMIT 50",
+    "ok": true,
+    "error": "",
+    "columns": [
+      "claim_id",
+      "policy_id",
+      "policy_type",
+      "policy_status",
+      "start_date",
+      "end_date",
+      "incident_date",
+      "incident_type",
+      "location",
+      "claimed_amount",
+      "approved_amount",
+      "status"
+    ],
+    "rows": [
+      [
+        "CLM-1042",
+        "POL-201",
+        "property",
+        "active",
+        "2026-01-01",
+        "2026-12-31",
+        "2026-09-18",
+        "water_damage",
+        "Kolkata",
+        145000.0,
+        0.0,
+        "under_review"
+      ]
+    ],
+    "generated_by": "offline_template",
+    "explanation": "No LLM API key configured",
+    "cite": "S1"
+  },
+  "web_results": [],
+  "web_error": "SERPAPI_API_KEY is not configured, so web search is unavailable.",
+  "web_attempted": true,
+  "llm_notes": [
+    "No LLM API key configured"
+  ],
+  "trace": [
+    {
+      "node": "receive_query",
+      "status": "completed",
+      "detail": "Input validated; claim CLM-1042 on POL-201 (property) loaded",
+      "route": "",
+      "retry_count": 0
+    },
+    {
+      "node": "classify_and_route",
+      "status": "completed",
+      "detail": "Route = hybrid via offline rules: Needs policy wording plus claim records and/or external evidence.",
+      "route": "hybrid",
+      "retry_count": 0
+    },
+    {
+      "node": "hybrid_retriever",
+      "status": "completed",
+      "detail": "3 policy chunks (best 0.26); SQL ok (1 rows); web 0 result(s)",
+      "route": "hybrid",
+      "retry_count": 0,
+      "tool": "FAISS + SQLite + SerpAPI",
+      "sql": "SELECT c.claim_id, c.policy_id, p.policy_type, p.status AS policy_status, p.start_date, p.end_date, c.incident_date, c.incident_type, c.location, c.claimed_amount, c.approved_amount, c.status FROM claims c JOIN policies p ON p.policy_id = c.policy_id WHERE c.claim_id = 'CLM-1042' LIMIT 50",
+      "query": "heavy rain flooding Kolkata 2026-09-18 weather report"
+    },
+    {
+      "node": "evidence_grader",
+      "status": "passed",
+      "detail": "score 0.75 (threshold 0.55); Evidence is relevant and sufficient.",
+      "route": "hybrid",
+      "retry_count": 0
+    },
+    {
+      "node": "answer_generator",
+      "status": "completed",
+      "detail": "Answer drafted (offline template)",
+      "route": "hybrid",
+      "retry_count": 0
+    },
+    {
+      "node": "self_rag_checker",
+      "status": "passed",
+      "detail": "Grounded=True, citation coverage 83%, safety=ok",
+      "route": "hybrid",
+      "retry_count": 0
+    },
+    {
+      "node": "finalize_and_log",
+      "status": "completed",
+      "detail": "Answer ready; confidence 0.76 (High); logged to SQLite",
+      "route": "hybrid",
+      "retry_count": 0
+    }
+  ],
+  "route": "hybrid",
+  "route_reason": "Needs policy wording plus claim records and/or external evidence.",
+  "evidence_score": 0.752,
+  "grade": {
+    "score": 0.752,
+    "deterministic": 0.752,
+    "llm": null,
+    "passed": true,
+    "reason": "Evidence is relevant and sufficient.",
+    "missing": [],
+    "threshold": 0.55
+  },
+  "final_answer": "Claim CLM-1042 is a water damage claim of INR 145,000 at Kolkata on 2026-09-18, under POL-201 (property), which was in force on that date [C1].\n\nRelevant wording from claims_investigation_procedure.pdf p.1: \"Claims Investigation Standard Operating Procedure (SOP-CI-04) Internal guidance for claim analysts. Fictional insurer: Suraksha General. Step 1 - Coverage check Confirm the policy was active on the incident date, the peril is covered by the wording or an endorsement, and no exclusion applies. Record the exact clause relied on. S...\" [D1]\n\nRelevant wording from home_shield_property_policy.pdf p.2: \"pairing the faulty pipe or appliance itself are excluded. Section 4 - Claims conditions 4.1 The insured must notify the insurer within 7 days of discovering the damage. 4.2 The insured must provide photographs, repair invoices and, for water damage, evidence of the source of the water such as a plumber's report or photographs of...\" [D2]\n\nRelevant wording from home_shield_property_policy.pdf p.2: \"Section 3 - Exclusions 3.1 Gradual seepage, damp, rot or mould is not covered, even if later discovered after an accidental water damage event. Only the sudden portion of the loss is payable. 3.2 Flood damage is excluded unless the Natural Catastrophe and Flood Endorsement is attached to the policy. 3.3 Losses arising from comme...\" [D3]\n\nThe claims database returned 1 row(s); see the SQL tab for the table [S1].\n\nExternal evidence could not be retrieved: SERPAPI_API_KEY is not configured, so web search is unavailable.\n\nHuman review: this is decision support only. A senior claims handler must confirm coverage, check any exclusions and missing evidence, and make the final decision.",
+  "insufficient": false,
+  "self_check": {
+    "passed": true,
+    "grounded": true,
+    "safe": true,
+    "citation_coverage": 0.83,
+    "invalid_citations": [],
+    "decision_language": false,
+    "has_human_review": true,
+    "llm": null,
+    "score": 0.767
+  },
+  "confidence": 0.76,
+  "confidence_label": "High",
+  "human_review": true,
+  "log_id": 7
+}
