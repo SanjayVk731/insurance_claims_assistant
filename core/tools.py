@@ -88,31 +88,53 @@ def offline_sql(question: str, claim_id: str | None = None) -> str:
             f"c.approved_amount, c.status {base}{w} ORDER BY c.incident_date DESC")
 
 
+MAX_SQL_ATTEMPTS = 3  # LLM generation + up to two error-guided self-corrections, then the safe template
+
+
+def _extract_sql(out: dict[str, Any]) -> tuple[str, str]:
+    """Models sometimes use another key name; accept the common ones."""
+    lowered = {str(k).lower(): v for k, v in out.items()}
+    sql = next((lowered[k] for k in ("sql", "query", "sql_query") if lowered.get(k)), "")
+    return str(sql), str(lowered.get("explanation", ""))
+
+
 def nl_to_sql(question: str, llm: LLM, claim_id: str | None = None,
               previous_error: str = "") -> dict[str, Any]:
-    """Generate SQL (LLM, schema-aware) -> validate -> execute read-only. Falls back to templates."""
-    generated_by = "llm"
+    """Generate SQL (LLM, schema-aware) -> validate -> execute read-only.
+
+    If the generated SQL is blocked by the validator or fails in SQLite, the error is fed back to the LLM for a
+    corrected query (self-correction loop). Only if every attempt fails does the deterministic template run.
+    Every attempt, with its SQL and error, is kept in ``attempts`` so the UI and trace can show it.
+    """
+    attempts: list[dict[str, Any]] = []
     explanation = ""
-    try:
-        user = f"Question: {question}\nClaim ID filter: {claim_id or 'none'}"
-        if previous_error:
-            user += f"\nThe previous SQL failed with: {previous_error}. Write a corrected query."
-        out = llm.json(SQL_SYSTEM.format(schema=db.schema_description(), today=date.today().isoformat()), user)
-        sql = str(out.get("sql", ""))
-        explanation = str(out.get("explanation", ""))
-    except LLMUnavailable as exc:
-        sql, generated_by, explanation = offline_sql(question, claim_id), "offline_template", str(exc)
-    result = db.run_select(sql)
-    if not result["ok"] and generated_by == "llm":
-        # one self-correction attempt, then template fallback
-        fallback = offline_sql(question, claim_id)
-        retry = db.run_select(fallback)
-        if retry["ok"]:
-            retry.update(generated_by="offline_template_after_llm_error", first_error=result["error"],
-                         explanation=explanation)
-            return retry
-    result.update(generated_by=generated_by, explanation=explanation)
-    return result
+    error_for_prompt = previous_error
+    system = SQL_SYSTEM.format(schema=db.schema_description(), today=date.today().isoformat())
+    for n in range(1, MAX_SQL_ATTEMPTS + 1):
+        try:
+            user = f"Question: {question}\nClaim ID filter: {claim_id or 'none'}"
+            if error_for_prompt:
+                user += f"\nThe previous SQL failed with: {error_for_prompt}. Write a corrected query."
+            out = llm.json(system, user)
+            sql, explanation = _extract_sql(out)
+        except LLMUnavailable as exc:
+            if not attempts:  # no LLM at all: plain offline template
+                result = db.run_select(offline_sql(question, claim_id))
+                result.update(generated_by="offline_template", explanation=str(exc), attempts=[])
+                return result
+            attempts.append({"attempt": n, "sql": "", "error": f"LLM unavailable: {exc}"})
+            break
+        result = db.run_select(sql)
+        if result["ok"]:
+            result.update(generated_by="llm" if n == 1 else f"llm_self_corrected (attempt {n})",
+                          explanation=explanation, attempts=attempts)
+            return result
+        attempts.append({"attempt": n, "sql": sql, "error": result["error"]})
+        error_for_prompt = result["error"]
+    fallback = db.run_select(offline_sql(question, claim_id))
+    fallback.update(generated_by="offline_template_after_llm_error", explanation=explanation,
+                    first_error=attempts[0]["error"] if attempts else "", attempts=attempts)
+    return fallback
 
 
 # ------------------------------------------------------------------ SerpAPI web search

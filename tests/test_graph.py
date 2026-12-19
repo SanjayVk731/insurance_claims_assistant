@@ -68,3 +68,40 @@ def test_offline_sql_is_valid():
     for q in ["Total approved motor-claim amount by city?", "How many theft claims in Mumbai?",
               "List flood claims in Kolkata last quarter"]:
         assert db.run_select(offline_sql(q))["ok"], q
+
+
+class _FlakySQLLLM:
+    """Fake LLM: first SQL touches a forbidden table, second one is valid (tests the self-correction loop)."""
+    enabled = True
+
+    def __init__(self):
+        self.prompts = []
+
+    def json(self, system, user):
+        self.prompts.append(user)
+        if len(self.prompts) == 1:
+            return {"sql": "SELECT * FROM investigation_logs", "explanation": "bad first try"}
+        return {"sql": "SELECT c.location AS city, SUM(c.approved_amount) AS total FROM claims c "
+                       "JOIN policies p ON p.policy_id = c.policy_id WHERE p.policy_type = 'motor' "
+                       "GROUP BY c.location", "explanation": "fixed"}
+
+
+def test_nl_to_sql_self_corrects_with_error_feedback():
+    from core.tools import nl_to_sql
+    db.init_db()
+    llm = _FlakySQLLLM()
+    res = nl_to_sql("Total approved motor-claim amount by city?", llm)
+    assert res["ok"] and res["generated_by"].startswith("llm_self_corrected")
+    assert len(res["attempts"]) == 1 and "not available" in res["attempts"][0]["error"]
+    assert "previous SQL failed" in llm.prompts[1]  # the error was fed back to the model
+
+
+def test_nl_to_sql_template_fallback_after_repeated_failures():
+    from core.tools import nl_to_sql
+
+    class Bad:
+        def json(self, system, user):
+            return {"sql": "DROP TABLE claims"}
+    res = nl_to_sql("Total approved motor-claim amount by city?", Bad())
+    assert res["ok"] and res["generated_by"] == "offline_template_after_llm_error"
+    assert len(res["attempts"]) == 3

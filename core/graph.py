@@ -231,6 +231,9 @@ def build_graph(ctx: Context):
         status = "completed" if res["ok"] else "failed"
         detail = (f"{len(res['rows'])} row(s) via {res.get('generated_by')}" if res["ok"]
                   else res["error"])
+        if res.get("attempts"):
+            detail += " | blocked/failed attempts: " + "; ".join(
+                f"#{a['attempt']}: {a['error'][:90]}" for a in res["attempts"])
         return {"sql_query": res.get("sql", ""), "sql_result": res,
                 "trace": _trace(state, "nl_to_sql", status, detail, tool="SQLite read-only", sql=res.get("sql"))}
 

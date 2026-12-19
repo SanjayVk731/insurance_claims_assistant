@@ -104,6 +104,9 @@ SQL_KEYWORDS = {
     "between", "in", "like", "is", "null", "case", "when", "then", "else", "end", "round", "lower", "upper",
     "date", "strftime", "coalesce", "with", "offset", "cast", "real", "integer", "text", "julianday",
     "substr", "abs", "total", "ifnull", "true", "false", "glob", "escape", "union", "all", "exists", "now",
+    "current_date", "current_time", "current_timestamp", "datetime", "length", "nullif", "iif",
+    "group_concat", "using", "cross", "natural", "except", "intersect", "over", "partition", "row_number",
+    "rank", "filter", "collate", "nocase", "typeof", "instr", "trim", "ltrim", "rtrim",
 }
 
 
