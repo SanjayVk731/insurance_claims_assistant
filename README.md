@@ -1,5 +1,9 @@
 # 🛡️ Agentic Insurance Claims Investigation Assistant
 
+![Live demo of the deployed app: Document RAG, NL-to-SQL, Hybrid and Adaptive Retry](docs/demo.gif)
+
+*Live demo of the deployed app*
+
 An explainable decision-support assistant for insurance claim analysts. A **LangGraph** workflow routes each
 question to **policy-document RAG**, **safe NL-to-SQL over SQLite**, **live web search (SerpAPI)** or a
 **hybrid** path. It grades the evidence, **adaptively retries** when the evidence is weak, runs a
