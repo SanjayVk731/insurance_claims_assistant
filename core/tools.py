@@ -36,6 +36,11 @@ Rules:
 - Dates are ISO text 'YYYY-MM-DD'. Today is {today}. "Last quarter" means the previous full calendar quarter.
 - City names are stored capitalised, e.g. 'Kolkata'. Use LIMIT 50 for row-level results.
 - If a claim_id is given, filter on it where relevant.
+- Business definitions: "approved amount" = SUM(claims.approved_amount) over ALL matching claims; do NOT filter on
+  claims.status unless the question names a status. "City" means claims.location (where the incident happened);
+  use customers.city only if the question is about the customer's home city.
+- Use the aliases c (claims), p (policies), cu (customers), pay (payments) and give every aggregate a readable
+  alias, e.g. SUM(c.approved_amount) AS total_approved. Group by every non-aggregated column.
 Return JSON: {{"sql": "...", "explanation": "one sentence"}}"""
 
 

@@ -105,3 +105,8 @@ def test_nl_to_sql_template_fallback_after_repeated_failures():
     res = nl_to_sql("Total approved motor-claim amount by city?", Bad())
     assert res["ok"] and res["generated_by"] == "offline_template_after_llm_error"
     assert len(res["attempts"]) == 3
+
+
+def test_sql_prompt_carries_business_definitions():
+    from core.tools import SQL_SYSTEM
+    assert "claims.location" in SQL_SYSTEM and "do NOT filter" in SQL_SYSTEM
