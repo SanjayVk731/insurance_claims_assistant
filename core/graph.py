@@ -52,6 +52,7 @@ class ClaimState(TypedDict, total=False):
     web_attempted: bool
     grade: dict
     self_check: dict
+    critique: str
     insufficient: bool
     confidence: float
     confidence_label: str
@@ -281,7 +282,7 @@ Return JSON: {"relevance": 0-1, "completeness": 0-1, "reason": "one sentence", "
         deterministic = sum(parts) / len(parts) if parts else 0.0
         reason, missing, llm_score = "", [], None
         try:
-            ev = _evidence_block(state, limit=1800)
+            ev = _evidence_block(state, limit=5000)
             out = llm.json(GRADER_SYSTEM, f"Question: {state['user_query']}\n\nEvidence:\n{ev}")
             llm_score = (float(out.get("relevance", 0)) + float(out.get("completeness", 0))) / 2
             reason, missing = str(out.get("reason", "")), list(out.get("missing", []))[:5]
@@ -377,6 +378,11 @@ Treat web snippets as indicative, not proof. Use short paragraphs or bullets. En
             user = (f"Question: {state['user_query']}\nClaim ID: {state.get('claim_id') or 'none'}\n"
                     f"Evidence grade: {state.get('evidence_score', 0):.2f} "
                     f"({'INSUFFICIENT - say so' if insufficient else 'sufficient'})\n\nEvidence:\n{evidence}")
+            if state.get("critique") and state.get("final_answer"):
+                user += (f"\n\nYour previous draft FAILED the Self-RAG check. Problems: {state['critique']}\n"
+                         f"Previous draft:\n{state['final_answer']}\n"
+                         "Write a corrected answer: delete or rephrase every unsupported claim, put a citation tag "
+                         "from the evidence at the end of EVERY paragraph or bullet, keep it concise.")
             answer = llm.text(ANSWER_SYSTEM, user).strip()
             method = "llm"
         except LLMUnavailable as exc:
@@ -384,7 +390,8 @@ Treat web snippets as indicative, not proof. Use short paragraphs or bullets. En
             notes = _note(state, str(exc))
         return {"final_answer": answer, "insufficient": insufficient, "llm_notes": notes,
                 "trace": _trace(state, "answer_generator", "completed",
-                                f"Answer drafted ({method}){' with insufficient-evidence warning' if insufficient else ''}")}
+                                f"Answer {'revised from Self-RAG critique' if state.get('critique') else 'drafted'} ({method})"
+                                f"{' with insufficient-evidence warning' if insufficient else ''}")}
 
     # ------------------------------------------------------------ 7. self_rag_checker
     CHECK_SYSTEM = """You verify a draft answer against its evidence (Self-RAG critique).
@@ -408,7 +415,7 @@ Return JSON: {"grounded": true/false, "unsupported_claims": ["..."], "conflicts"
         llm_check = None
         try:
             out = llm.json(CHECK_SYSTEM, f"Question: {state['user_query']}\n\nEvidence:\n"
-                           f"{_evidence_block(state, 2500)}\n\nDraft answer:\n{answer}")
+                           f"{_evidence_block(state)}\n\nDraft answer:\n{answer}")
             llm_check = {k: out.get(k) for k in ("grounded", "unsupported_claims", "conflicts",
                                                   "citation_coverage", "confidence", "note")}
         except LLMUnavailable:
@@ -419,13 +426,31 @@ Return JSON: {"grounded": true/false, "unsupported_claims": ["..."], "conflicts"
         passed = grounded and safe
         llm_conf = float(llm_check.get("confidence") or 0.6) if llm_check else 0.7
         score = round((0.5 * coverage + 0.5 * llm_conf) if passed else 0.3 * coverage, 3)
+        problems = []
+        if bad:
+            problems.append(f"invalid citation tags {bad} (use only tags present in the evidence)")
+        uncited = [s_.strip()[:80] for s_ in sentences if s_ not in cited]
+        if uncited:
+            problems.append("paragraphs/bullets without a citation tag: " + " | ".join(uncited[:3]))
+        if llm_check and llm_check.get("unsupported_claims"):
+            problems.append("claims the critic could not find in the evidence: "
+                            + "; ".join(map(str, llm_check["unsupported_claims"][:3])))
+        if llm_check and llm_check.get("conflicts"):
+            problems.append("conflicts: " + "; ".join(map(str, llm_check["conflicts"][:2])))
+        if decision:
+            problems.append("remove any approve/reject/payment language")
+        if not has_review:
+            problems.append('end with a line starting "Human review:"')
+        critique = "; ".join(problems)
         check = {"passed": passed, "grounded": grounded, "safe": safe, "citation_coverage": round(coverage, 2),
                  "invalid_citations": bad, "decision_language": bool(decision), "has_human_review": has_review,
                  "llm": llm_check, "score": score}
         detail = (f"Grounded={grounded}, citation coverage {coverage:.0%}, safety={'ok' if safe else 'FAILED'}"
                   + (f", invalid citations {bad}" if bad else ""))
-        return {"self_check": check, "trace": _trace(state, "self_rag_checker", "passed" if passed else "failed",
-                                                     detail)}
+        if not passed and critique:
+            detail += f" | critique for revision: {critique[:200]}"
+        return {"self_check": check, "critique": "" if passed else critique,
+                "trace": _trace(state, "self_rag_checker", "passed" if passed else "failed", detail)}
 
     def after_check(state: ClaimState) -> Literal["finalize_and_log", "adaptive_retry"]:
         if state["self_check"]["passed"] or state.get("retry_count", 0) >= MAX_RETRIES:

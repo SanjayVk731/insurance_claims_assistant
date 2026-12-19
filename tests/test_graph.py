@@ -110,3 +110,41 @@ def test_nl_to_sql_template_fallback_after_repeated_failures():
 def test_sql_prompt_carries_business_definitions():
     from core.tools import SQL_SYSTEM
     assert "claims.location" in SQL_SYSTEM and "do NOT filter" in SQL_SYSTEM
+
+
+class _ScriptedLLM:
+    """Routes to document_rag, grades evidence as passing, writes an uncited draft first and a cited one after
+    it sees the Self-RAG critique. Proves the critic -> revise loop."""
+    enabled = True
+
+    def __init__(self):
+        self.answer_prompts = []
+
+    def json(self, system, user):
+        if system.startswith("You are the router"):
+            return {"route": "document_rag", "reason": "policy wording question"}
+        if system.startswith("You grade evidence"):
+            return {"relevance": 0.9, "completeness": 0.9, "reason": "ok", "missing": []}
+        if system.startswith("You verify a draft"):
+            return {"grounded": True, "unsupported_claims": [], "conflicts": [], "citation_coverage": 1,
+                    "confidence": 0.9, "note": "ok"}
+        return {"rewritten_query": "water damage cover POL-201", "route": "document_rag", "why_first_failed": "x"}
+
+    def text(self, system, user):
+        self.answer_prompts.append(user)
+        if "FAILED the Self-RAG check" in user:
+            return ("The policy covers sudden accidental escape of water from fixed pipes and tanks [D1].\n\n"
+                    "Human review: a handler must confirm the incident cause.")
+        return ("The policy covers accidental water damage with no citation tags at all in this paragraph.\n\n"
+                "Human review: a handler must confirm.")
+
+
+def test_self_rag_critique_drives_a_revised_answer():
+    db.init_db()
+    llm = _ScriptedLLM()
+    graph = build_graph(Context(llm=llm, index=PolicyIndex(), serpapi_key=""))
+    s = graph.invoke({"user_query": "What does policy POL-201 cover for accidental water damage?"})
+    assert len(llm.answer_prompts) >= 2, "draft should have been regenerated after the failed check"
+    assert "FAILED the Self-RAG check" in llm.answer_prompts[1]
+    assert s["self_check"]["passed"] and "[D1]" in s["final_answer"]
+    assert any("revised from Self-RAG critique" in t["detail"] for t in s["trace"])
