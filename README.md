@@ -6,7 +6,7 @@ question to **policy-document RAG**, **safe NL-to-SQL over SQLite**, **live web 
 **Self-RAG check** on its own answer, and shows the whole execution path live in **Streamlit**.
 
 > IITM Pravartak · Agentic AI Workflows · Batch-03 · Module 7 Mini Project · Sanjay Vk
-> **Live app:** `<STREAMLIT_URL>` · **Repository:** `<GITHUB_URL>`
+> **Live app:** https://insurance-claims-sanjay.streamlit.app · **Repository:** https://github.com/SanjayVk731/insurance_claims_assistant
 > All data in this project is synthetic. The assistant **never approves or rejects a claim**.
 
 ---
@@ -91,7 +91,7 @@ Saved outputs: `sample_output/router_matrix_results.json`, `sample_output/sample
 `sample_output/sample_trace_adaptive_retry.json`. Each trace shows every graph stage, the evidence grade, the
 Self-RAG result and the final cited answer.
 
-Tests: `pytest -q` (29 tests: SQL safety, router matrix, retry trigger and limit, citations, safety rule,
+Tests: `pytest -q` (33 tests: SQL safety, SQL self-correction, Self-RAG critique-and-revise, router matrix, retry trigger and limit, citations, safety rule,
 web-unavailable path).
 
 ## 5. Streamlit app
@@ -104,11 +104,29 @@ web-unavailable path).
   investigations from SQLite. The trace can be downloaded as JSON.
 - Sidebar buttons run each router-matrix question.
 
-Screenshots: `docs/screenshots/` (all four routes plus an adaptive retry).
+### Screenshots (captured from the deployed app, Gemini + SerpAPI live)
+
+| Route | Screenshot | What it shows |
+|---|---|---|
+| Document RAG | [`01_document_rag.jpg`](docs/screenshots/01_document_rag.jpg) | POL-201 water-damage clause with `[D1] [D3]` page citations, evidence grade 0.90, Self-RAG passed |
+| NL-to-SQL | [`02_nl_to_sql_corrected.jpg`](docs/screenshots/02_nl_to_sql_corrected.jpg) | Generated SQL beside its result, answer quoted from the rows `[S1]` |
+| Web Search | [`03_web_search.jpg`](docs/screenshots/03_web_search.jpg) | SerpAPI sources `[W2] [W3] [W4]` with the claim record `[C1]`; confidence capped at Medium because snippets are not proof |
+| Hybrid | [`04_hybrid.jpg`](docs/screenshots/04_hybrid.jpg) | Policy wording + claim record + web reports combined; flags a date mismatch (reported 18 Sep, rain from 22 Sep) for human review |
+| Adaptive retry | [`05_adaptive_retry.jpg`](docs/screenshots/05_adaptive_retry.jpg) | "Retrieved clause is irrelevant; try again" -> retry 1/2, query rewritten, MMR k=5, grade 0.99, Self-RAG passed |
+
+### Agentic loops that run on the live app
+- **NL-to-SQL self-correction.** If Gemini's SQL is blocked by the validator or fails in SQLite, the exact error is
+  sent back to the model for up to two corrected attempts. Only after that does the deterministic template run.
+  Every rejected attempt (SQL and error) is shown in the *SQL* evidence tab and recorded in the trace.
+- **Self-RAG critique and revise.** The critic sees the same evidence the writer saw. If it fails the draft
+  (invalid citation tags, uncited paragraphs, unsupported claims, decision language), that critique is passed to the
+  next draft. If the draft still fails after the retry limit, the answer is labelled a safe failure.
+- **Adaptive retry on weak evidence.** The query is rewritten, the route may change, retrieval switches to MMR with
+  k=5, and the rewritten question is the one graded and answered. The limit is 2 retries.
 
 ## 6. Run locally
 ```bash
-git clone <GITHUB_URL> && cd insurance_claims_assistant
+git clone https://github.com/SanjayVk731/insurance_claims_assistant && cd insurance_claims_assistant
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # add GEMINI_API_KEY and SERPAPI_API_KEY
